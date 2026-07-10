@@ -1,0 +1,860 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>抑郁症综合筛查评估系统</title>
+<style>
+/* ===== CSS Reset & Base ===== */
+*{margin:0;padding:0;box-sizing:border-box}
+:root{
+  --bg:#f5f7fa;--card:#fff;--text:#1a2332;--text-l:#6b7a8d;
+  --primary:#2c5aa0;--primary-l:#3d7cc9;--primary-bg:#e8f0fe;
+  --danger:#c62828;--danger-bg:#fce4ec;--warn:#e65100;--warn-bg:#fff3e0;
+  --success:#2e7d32;--success-bg:#e8f5e9;
+  --border:#e0e6ed;--shadow:0 4px 20px rgba(0,0,0,0.08);
+  --radius:14px;--radius-sm:8px;
+}
+html,body{height:100%;font-family:"PingFang SC","Microsoft YaHei","Noto Sans SC",sans-serif;background:var(--bg);color:var(--text);line-height:1.6;overflow-x:hidden}
+
+/* ===== App Shell ===== */
+.app{max-width:720px;margin:0 auto;padding:0 16px;min-height:100vh;display:flex;flex-direction:column}
+
+/* ===== Step Flow ===== */
+.step{display:none;animation:fadeUp .4s ease}
+.step.active{display:block}
+@keyframes fadeUp{from{opacity:0;transform:translateY(20px)}to{opacity:1;transform:translateY(0)}}
+
+/* ===== Top Bar ===== */
+.topbar{background:var(--primary);color:#fff;padding:18px 24px 14px;border-radius:0 0 var(--radius) var(--radius);margin-bottom:20px;position:relative}
+.topbar-title{font-size:20px;font-weight:700;letter-spacing:.5px}
+.topbar-sub{font-size:13px;color:rgba(255,255,255,.75);margin-top:2px}
+.topbar-badge{position:absolute;top:14px;right:20px;background:rgba(255,255,255,.15);padding:4px 12px;border-radius:12px;font-size:11px;letter-spacing:1px}
+
+/* ===== Step Indicator ===== */
+.step-nav{display:flex;justify-content:center;gap:6px;margin-bottom:24px;padding:0 8px}
+.step-dot{width:36px;height:5px;border-radius:3px;background:var(--border);transition:all .3s}
+.step-dot.done{background:var(--success)}
+.step-dot.cur{background:var(--primary)}
+
+/* ===== Cards ===== */
+.card{background:var(--card);border-radius:var(--radius);padding:28px 24px;margin-bottom:20px;box-shadow:var(--shadow)}
+
+/* ===== Welcome Page ===== */
+.welcome-hero{text-align:center;padding:40px 0 20px}
+.welcome-icon{width:72px;height:72px;background:var(--primary-bg);border-radius:20px;margin:0 auto 16px;display:flex;align-items:center;justify-content:center;font-size:32px}
+.welcome-title{font-size:26px;font-weight:800;margin-bottom:8px}
+.welcome-desc{font-size:15px;color:var(--text-l);max-width:460px;margin:0 auto}
+
+.feat-grid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px;margin:24px 0}
+.feat-item{background:var(--primary-bg);border-radius:var(--radius-sm);padding:14px 10px;text-align:center}
+.feat-icon{font-size:22px;margin-bottom:6px}
+.feat-label{font-size:12px;color:var(--text-l);line-height:1.4}
+
+.disclaimer-box{background:var(--warn-bg);border:2px solid #f9a825;border-radius:var(--radius);padding:20px;margin-bottom:20px}
+.disclaimer-box h3{font-size:16px;color:var(--warn);margin-bottom:8px}
+.disclaimer-box p{font-size:13px;color:#5d4037;line-height:1.8}
+
+.consent-check{display:flex;align-items:flex-start;gap:10px;margin:16px 0;padding:14px;background:#f8f9fb;border-radius:var(--radius-sm);cursor:pointer;user-select:none}
+.consent-check input[type=checkbox]{width:20px;height:20px;margin-top:2px;accent-color:var(--primary);cursor:pointer}
+.consent-check label{font-size:14px;color:var(--text);line-height:1.7;cursor:pointer}
+
+/* ===== Buttons ===== */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:14px 36px;border-radius:var(--radius-sm);font-size:16px;font-weight:600;cursor:pointer;border:none;transition:all .2s;text-decoration:none}
+.btn-primary{background:var(--primary);color:#fff;box-shadow:0 4px 12px rgba(44,90,160,.25)}
+.btn-primary:hover{background:var(--primary-l);transform:translateY(-1px)}
+.btn-primary:disabled{opacity:.4;cursor:not-allowed;transform:none}
+.btn-outline{background:transparent;color:var(--primary);border:2px solid var(--primary)}
+.btn-outline:hover{background:var(--primary-bg)}
+.btn-danger{background:var(--danger);color:#fff}
+.btn-sm{padding:10px 24px;font-size:14px}
+.btn-group{display:flex;gap:12px;justify-content:center;margin:20px 0;flex-wrap:wrap}
+
+/* ===== Questionnaire ===== */
+.q-section{margin-bottom:8px}
+.q-section-header{display:flex;align-items:center;gap:12px;padding:16px 24px;background:var(--primary-bg);border-radius:var(--radius-sm) var(--radius-sm) 0 0}
+.q-section-num{width:36px;height:36px;background:var(--primary);color:#fff;border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:17px;font-weight:700}
+.q-section-title{font-size:17px;font-weight:600}
+.q-section-sub{font-size:12px;color:var(--text-l)}
+
+.q-instruction{padding:14px 24px;background:#f0f4f8;border-left:3px solid var(--primary);margin-bottom:0;font-size:14px;color:var(--text-l);border-radius:0 0 var(--radius-sm) var(--radius-sm)}
+
+.question{padding:20px 24px;border-bottom:1px solid var(--border);background:var(--card)}
+.question:last-child{border-bottom:none;border-radius:0 0 var(--radius-sm) var(--radius-sm)}
+.q-meta{font-size:12px;color:var(--primary);font-weight:600;margin-bottom:4px;display:flex;align-items:center;gap:6px}
+.q-meta .dsm-tag{background:var(--primary-bg);padding:2px 8px;border-radius:4px;font-size:11px}
+.q-meta .danger-tag{background:var(--danger-bg);color:var(--danger);padding:2px 8px;border-radius:4px;font-size:11px}
+.q-text{font-size:15px;font-weight:500;margin-bottom:14px}
+.q-text.danger{color:var(--danger);font-weight:600}
+
+.options{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+@media(max-width:480px){.options{grid-template-columns:1fr}}
+.opt-btn{display:flex;align-items:center;gap:10px;padding:11px 14px;border:2px solid var(--border);border-radius:var(--radius-sm);background:#fff;cursor:pointer;transition:all .15s;font-size:13px;user-select:none}
+.opt-btn:hover{border-color:var(--primary);background:var(--primary-bg)}
+.opt-btn.sel{border-color:var(--primary);background:#dbeafe;box-shadow:inset 0 0 0 1px var(--primary)}
+.opt-btn.sel .opt-score{background:var(--primary);color:#fff}
+.opt-score{width:26px;height:26px;border-radius:6px;background:#f1f3f5;color:var(--text-l);display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;transition:all .15s}
+
+.progress-wrap{text-align:center;margin:24px 0}
+.progress-bar{width:100%;max-width:420px;height:10px;background:var(--border);border-radius:5px;margin:0 auto 8px;overflow:hidden}
+.progress-fill{height:100%;background:linear-gradient(90deg,var(--primary),var(--primary-l));border-radius:5px;transition:width .3s;width:0%}
+.progress-text{font-size:13px;color:var(--text-l)}
+
+/* ===== Results ===== */
+.alert-danger{background:var(--danger-bg);border:2px solid var(--danger);border-radius:var(--radius);padding:24px;text-align:center;margin-bottom:20px}
+.alert-danger h3{font-size:18px;color:var(--danger);margin-bottom:10px}
+.alert-danger p{font-size:14px;color:#7f1d1d;line-height:1.8}
+
+.score-hero{text-align:center;padding:32px 0 20px}
+.score-number{font-size:56px;font-weight:800;line-height:1}
+.score-label{font-size:14px;color:var(--text-l);margin-top:4px}
+.score-bar-wrap{width:100%;max-width:480px;margin:16px auto;position:relative}
+.score-bar{height:16px;border-radius:8px;overflow:hidden;background:linear-gradient(90deg,#e8f5e9 0%,#e8f5e9 15%,#fff3e0 15%,#fff3e0 33%,#ffe0b2 33%,#ffe0b2 52%,#ffcdd2 52%,#ffcdd2 70%,#fce4ec 70%,#fce4ec 100%)}
+.score-bar-indicator{position:absolute;top:-4px;width:4px;height:24px;background:var(--text);border-radius:2px;transition:left .6s ease;left:0}
+.score-legend{display:flex;justify-content:space-between;max-width:480px;margin:4px auto 0;font-size:11px;color:var(--text-l)}
+
+.score-level{display:inline-block;padding:8px 28px;border-radius:var(--radius-sm);font-size:18px;font-weight:700;margin:12px 0}
+.lv-none{background:var(--success-bg);color:var(--success)}
+.lv-mild{background:var(--warn-bg);color:var(--warn)}
+.lv-mod{background:#ffe0b2;color:#e65100}
+.lv-modsev{background:var(--danger-bg);color:var(--danger)}
+.lv-sev{background:#ffcdd2;color:#b71c1c}
+
+.score-advice{font-size:14px;color:var(--text-l);line-height:1.8;margin:8px auto;max-width:500px;text-align:left}
+
+.dim-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:20px 0}
+@media(max-width:480px){.dim-grid{grid-template-columns:1fr}}
+.dim-item{padding:12px 14px;border-radius:var(--radius-sm);border:1px solid var(--border)}
+.dim-dsm{font-size:11px;color:var(--text-l)}
+.dim-name{font-size:13px;font-weight:500;margin-bottom:2px}
+.dim-row{display:flex;align-items:center;justify-content:space-between}
+.dim-val{font-size:18px;font-weight:700}
+.dim-status{font-size:11px;padding:3px 10px;border-radius:4px;font-weight:600}
+.st-ok{background:var(--success-bg);color:var(--success)}
+.st-warn{background:var(--warn-bg);color:var(--warn)}
+.st-alert{background:#e9d5ff;color:#6b21a8}
+.st-danger{background:var(--danger-bg);color:var(--danger)}
+
+/* DSM Check */
+.dsm-card{background:var(--card);border-radius:var(--radius);padding:24px;margin-bottom:20px;box-shadow:var(--shadow)}
+.dsm-item{padding:12px 16px;border-radius:var(--radius-sm);margin-bottom:8px;font-size:14px}
+.dsm-item-detail{font-size:12px;color:var(--text-l);margin-top:4px}
+
+/* Hotline */
+.hotline-card{background:var(--primary-bg);border:1px solid var(--primary);border-radius:var(--radius);padding:20px;margin-bottom:20px;text-align:center}
+.hotline-card h4{font-size:16px;color:var(--primary);margin-bottom:12px}
+.hotline-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+@media(max-width:480px){.hotline-grid{grid-template-columns:1fr}}
+.hotline-item{background:#fff;border-radius:var(--radius-sm);padding:10px 14px;text-align:left}
+.hl-name{font-size:13px;color:var(--text-l)}
+.hl-num{font-size:16px;font-weight:700;color:var(--danger)}
+
+/* Score Table */
+.ref-table{width:100%;border-collapse:collapse;margin:12px 0;font-size:13px}
+.ref-table th,.ref-table td{padding:10px 14px;border-bottom:1px solid var(--border);text-align:center}
+.ref-table th{background:var(--primary-bg);font-weight:600;color:var(--primary)}
+.ref-table td:first-child{text-align:left;font-weight:500}
+
+/* Report Section (Printable) */
+.report-header{background:var(--primary);color:#fff;padding:20px 24px;border-radius:var(--radius) var(--radius) 0 0;text-align:center}
+.report-header h2{font-size:20px;font-weight:700}
+.report-header p{font-size:13px;color:rgba(255,255,255,.75)}
+.report-body{background:var(--card);border-radius:0 0 var(--radius) var(--radius);padding:28px 24px;box-shadow:var(--shadow)}
+.report-section{margin-bottom:20px}
+.report-section h4{font-size:15px;font-weight:600;border-bottom:2px solid var(--primary);padding-bottom:6px;margin-bottom:12px;color:var(--primary)}
+.report-field{display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid #f0f0f0;font-size:14px}
+.report-field .label{color:var(--text-l)}
+.report-field .value{font-weight:600}
+.report-sig{margin-top:24px;padding-top:16px;border-top:2px solid var(--border)}
+.report-sig p{font-size:13px;color:var(--text-l)}
+
+/* Print Styles */
+@media print{
+  .step-nav,.btn-group,.topbar-badge,.progress-wrap,.hotline-card{display:none!important}
+  .topbar{border-radius:0;background:#fff!important;color:var(--text)!important;box-shadow:none}
+  .topbar-title{color:var(--primary)!important}
+  .topbar-sub{color:var(--text-l)!important}
+  body{background:#fff!important}
+  .card,.report-body,.dsm-card{box-shadow:none!important;border:1px solid #ddd!important}
+  .alert-danger{border:2px solid #c62828!important}
+  .score-hero{padding:16px 0!important}
+  .score-number{font-size:36pt!important}
+  .opt-btn,.question,.q-section,.q-instruction,.step-nav{display:none!important}
+  .step{animation:none!important}
+  .report-header{border-radius:0!important}
+}
+
+/* Footer */
+.footer{text-align:center;padding:24px 0;font-size:12px;color:var(--text-l)}
+</style>
+</head>
+<body>
+<div class="app">
+
+<!-- ===== STEP 0: Welcome ===== -->
+<div class="step active" id="step0">
+  <div class="topbar">
+    <div class="topbar-badge">V2.0 系统</div>
+    <div class="topbar-title">🧴 抑郁症综合筛查评估系统</div>
+    <div class="topbar-sub">PHQ-9 + BDI-II 双量表融合 · DSM-5标准映射 · 自动生成评估报告</div>
+  </div>
+
+  <div class="step-nav">
+    <div class="step-dot cur"></div>
+    <div class="step-dot"></div>
+    <div class="step-dot"></div>
+    <div class="step-dot"></div>
+  </div>
+
+  <div class="card">
+    <div class="welcome-hero">
+      <div class="welcome-icon">🩺</div>
+      <div class="welcome-title">专业抑郁症状筛查</div>
+      <div class="welcome-desc">本系统基于国际权威量表，提供科学、便捷的自我筛查。完成约需 5 分钟，结束后自动生成完整评估报告。</div>
+    </div>
+
+    <div class="feat-grid">
+      <div class="feat-item"><div class="feat-icon">📝</div><div class="feat-label">14题全面评估<br>PHQ-9 + BDI-II</div></div>
+      <div class="feat-item"><div class="feat-icon">🔬</div><div class="feat-label">DSM-5映射<br>专业诊断对照</div></div>
+      <div class="feat-item"><div class="feat-icon">📊</div><div class="feat-label">自动生成报告<br>可打印导出</div></div>
+    </div>
+  </div>
+
+  <div class="disclaimer-box">
+    <h3>⚠️ 重要声明与知情同意</h3>
+    <p>本系统为<strong>初步筛查工具</strong>，绝非诊断工具。自评量表结果不能替代精神科医生或临床心理学家的专业诊断。所有数据仅在本地浏览器计算，不上传任何服务器。<br><br>如果您正在经历严重情绪困扰或有自伤/自杀想法，请立即拨打<strong>心理援助热线 400-161-9995</strong>或前往最近医院急诊科。</p>
+  </div>
+
+  <div class="card">
+    <div class="consent-check">
+      <input type="checkbox" id="consentCheck" onchange="onConsentChange()">
+      <label for="consentCheck">我已阅读并理解以上声明，知晓本筛查仅为初步评估参考，不构成医学诊断结论。我自愿参与本次自评筛查。</label>
+    </div>
+
+    <div class="btn-group">
+      <button class="btn btn-primary" id="startBtn" disabled onclick="goStep(1)">开始评估</button>
+    </div>
+  </div>
+</div>
+
+<!-- ===== STEP 1: Questionnaire ===== -->
+<div class="step" id="step1">
+  <div class="topbar">
+    <div class="topbar-badge">填写问卷</div>
+    <div class="topbar-title">抑郁症综合筛查问卷</div>
+    <div class="topbar-sub">请根据过去两周的真实感受如实作答</div>
+  </div>
+
+  <div class="step-nav">
+    <div class="step-dot done"></div>
+    <div class="step-dot cur"></div>
+    <div class="step-dot"></div>
+    <div class="step-dot"></div>
+  </div>
+
+  <!-- PHQ-9 Section -->
+  <div class="q-section">
+    <div class="q-section-header">
+      <div class="q-section-num">1</div>
+      <div>
+        <div class="q-section-title">PHQ-9 核心症状评估</div>
+        <div class="q-section-sub">Patient Health Questionnaire · DSM-5 映射</div>
+      </div>
+    </div>
+    <div class="q-instruction">在过去<strong>两周内</strong>，以下问题困扰您的频率是多少？请如实选择最接近的选项。</div>
+  </div>
+
+  <div class="card" style="border-radius:0;margin-bottom:20px">
+    <div class="question" data-q="1" data-dim="兴趣减退" data-dsm="A2">
+      <div class="q-meta"><span>Q1</span><span class="dsm-tag">DSM-A2 核心</span></div>
+      <div class="q-text">做事时提不起劲或没有兴趣</div>
+      <div class="options">
+        <div class="opt-btn" data-val="0" onclick="pick(this)"><span class="opt-score">0</span><span class="opt-label">完全没有</span></div>
+        <div class="opt-btn" data-val="1" onclick="pick(this)"><span class="opt-score">1</span><span class="opt-label">有几天</span></div>
+        <div class="opt-btn" data-val="2" onclick="pick(this)"><span class="opt-score">2</span><span class="opt-label">超过一半天数</span></div>
+        <div class="opt-btn" data-val="3" onclick="pick(this)"><span class="opt-score">3</span><span class="opt-label">几乎每天</span></div>
+      </div>
+    </div>
+
+    <div class="question" data-q="2" data-dim="情绪低落" data-dsm="A1">
+      <div class="q-meta"><span>Q2</span><span class="dsm-tag">DSM-A1 核心</span></div>
+      <div class="q-text">感到心情低落、沮丧或绝望</div>
+      <div class="options">
+        <div class="opt-btn" data-val="0" onclick="pick(this)"><span class="opt-score">0</span><span class="opt-label">完全没有</span></div>
+        <div class="opt-btn" data-val="1" onclick="pick(this)"><span class="opt-score">1</span><span class="opt-label">有几天</span></div>
+        <div class="opt-btn" data-val="2" onclick="pick(this)"><span class="opt-score">2</span><span class="opt-label">超过一半天数</span></div>
+        <div class="opt-btn" data-val="3" onclick="pick(this)"><span class="opt-score">3</span><span class="opt-label">几乎每天</span></div>
+      </div>
+    </div>
+
+    <div class="question" data-q="3" data-dim="睡眠障碍" data-dsm="B2">
+      <div class="q-meta"><span>Q3</span><span class="dsm-tag">DSM-B2</span></div>
+      <div class="q-text">入睡困难、睡不安稳或睡眠过多</div>
+      <div class="options">
+        <div class="opt-btn" data-val="0" onclick="pick(this)"><span class="opt-score">0</span><span class="opt-label">完全没有</span></div>
+        <div class="opt-btn" data-val="1" onclick="pick(this)"><span class="opt-score">1</span><span class="opt-label">有几天</span></div>
+        <div class="opt-btn" data-val="2" onclick="pick(this)"><span class="opt-score">2</span><span class="opt-label">超过一半天数</span></div>
+        <div class="opt-btn" data-val="3" onclick="pick(this)"><span class="opt-score">3</span><span class="opt-label">几乎每天</span></div>
+      </div>
+    </div>
+
+    <div class="question" data-q="4" data-dim="疲劳无力" data-dsm="B4">
+      <div class="q-meta"><span>Q4</span><span class="dsm-tag">DSM-B4</span></div>
+      <div class="q-text">感觉疲倦或没有活力</div>
+      <div class="options">
+        <div class="opt-btn" data-val="0" onclick="pick(this)"><span class="opt-score">0</span><span class="opt-label">完全没有</span></div>
+        <div class="opt-btn" data-val="1" onclick="pick(this)"><span class="opt-score">1</span><span class="opt-label">有几天</span></div>
+        <div class="opt-btn" data-val="2" onclick="pick(this)"><span class="opt-score">2</span><span class="opt-label">超过一半天数</span></div>
+        <div class="opt-btn" data-val="3" onclick="pick(this)"><span class="opt-score">3</span><span class="opt-label">几乎每天</span></div>
+      </div>
+    </div>
+
+    <div class="question" data-q="5" data-dim="食欲变化" data-dsm="B1">
+      <div class="q-meta"><span>Q5</span><span class="dsm-tag">DSM-B1</span></div>
+      <div class="q-text">食欲不振或吃得过多</div>
+      <div class="options">
+        <div class="opt-btn" data-val="0" onclick="pick(this)"><span class="opt-score">0</span><span class="opt-label">完全没有</span></div>
+        <div class="opt-btn" data-val="1" onclick="pick(this)"><span class="opt-score">1</span><span class="opt-label">有几天</span></div>
+        <div class="opt-btn" data-val="2" onclick="pick(this)"><span class="opt-score">2</span><span class="opt-label">超过一半天数</span></div>
+        <div class="opt-btn" data-val="3" onclick="pick(this)"><span class="opt-score">3</span><span class="opt-label">几乎每天</span></div>
+      </div>
+    </div>
+
+    <div class="question" data-q="6" data-dim="自我贬低" data-dsm="B5">
+      <div class="q-meta"><span>Q6</span><span class="dsm-tag">DSM-B5</span></div>
+      <div class="q-text">觉得自己很糟糕——觉得自己失败了，或让自己和家人失望</div>
+      <div class="options">
+        <div class="opt-btn" data-val="0" onclick="pick(this)"><span class="opt-score">0</span><span class="opt-label">完全没有</span></div>
+        <div class="opt-btn" data-val="1" onclick="pick(this)"><span class="opt-score">1</span><span class="opt-label">有几天</span></div>
+        <div class="opt-btn" data-val="2" onclick="pick(this)"><span class="opt-score">2</span><span class="opt-label">超过一半天数</span></div>
+        <div class="opt-btn" data-val="3" onclick="pick(this)"><span class="opt-score">3</span><span class="opt-label">几乎每天</span></div>
+      </div>
+    </div>
+
+    <div class="question" data-q="7" data-dim="注意力" data-dsm="B6">
+      <div class="q-meta"><span>Q7</span><span class="dsm-tag">DSM-B6</span></div>
+      <div class="q-text">对事情集中注意力有困难（如读报、看电视）</div>
+      <div class="options">
+        <div class="opt-btn" data-val="0" onclick="pick(this)"><span class="opt-score">0</span><span class="opt-label">完全没有</span></div>
+        <div class="opt-btn" data-val="1" onclick="pick(this)"><span class="opt-score">1</span><span class="opt-label">有几天</span></div>
+        <div class="opt-btn" data-val="2" onclick="pick(this)"><span class="opt-score">2</span><span class="opt-label">超过一半天数</span></div>
+        <div class="opt-btn" data-val="3" onclick="pick(this)"><span class="opt-score">3</span><span class="opt-label">几乎每天</span></div>
+      </div>
+    </div>
+
+    <div class="question" data-q="8" data-dim="精神运动" data-dsm="B3">
+      <div class="q-meta"><span>Q8</span><span class="dsm-tag">DSM-B3</span></div>
+      <div class="q-text">动作或说话缓慢到别人已察觉；或相反——烦躁不安、来回走动明显增多</div>
+      <div class="options">
+        <div class="opt-btn" data-val="0" onclick="pick(this)"><span class="opt-score">0</span><span class="opt-label">完全没有</span></div>
+        <div class="opt-btn" data-val="1" onclick="pick(this)"><span class="opt-score">1</span><span class="opt-label">有几天</span></div>
+        <div class="opt-btn" data-val="2" onclick="pick(this)"><span class="opt-score">2</span><span class="opt-label">超过一半天数</span></div>
+        <div class="opt-btn" data-val="3" onclick="pick(this)"><span class="opt-score">3</span><span class="opt-label">几乎每天</span></div>
+      </div>
+    </div>
+
+    <div class="question" data-q="9" data-dim="自杀意念" data-dsm="B7">
+      <div class="q-meta"><span>Q9</span><span class="danger-tag">⚠ DSM-B7 危险项</span></div>
+      <div class="q-text danger">有不如死掉的想法，或有某种方式伤害自己的念头</div>
+      <div class="options">
+        <div class="opt-btn" data-val="0" onclick="pick(this)"><span class="opt-score">0</span><span class="opt-label">完全没有</span></div>
+        <div class="opt-btn" data-val="1" onclick="pick(this)"><span class="opt-score">1</span><span class="opt-label">有几天</span></div>
+        <div class="opt-btn" data-val="2" onclick="pick(this)"><span class="opt-score">2</span><span class="opt-label">超过一半天数</span></div>
+        <div class="opt-btn" data-val="3" onclick="pick(this)"><span class="opt-score">3</span><span class="opt-label">几乎每天</span></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- BDI-II Section -->
+  <div class="q-section">
+    <div class="q-section-header">
+      <div class="q-section-num">2</div>
+      <div>
+        <div class="q-section-title">BDI-II 深层认知-情绪补充</div>
+        <div class="q-section-sub">Beck Depression Inventory-II · 关键补充维度</div>
+      </div>
+    </div>
+    <div class="q-instruction">以下问题补充了 PHQ-9 未覆盖的重要抑郁认知指标。请同样根据<strong>过去两周</strong>的真实感受作答。</div>
+  </div>
+
+  <div class="card" style="border-radius:0;margin-bottom:20px">
+    <div class="question" data-q="10" data-dim="悲伤感" data-dsm="补充">
+      <div class="q-meta"><span>Q10</span><span class="dsm-tag">情绪深度</span></div>
+      <div class="q-text">感到悲伤或难受的程度</div>
+      <div class="options">
+        <div class="opt-btn" data-val="0" onclick="pick(this)"><span class="opt-score">0</span><span class="opt-label">不感到悲伤</span></div>
+        <div class="opt-btn" data-val="1" onclick="pick(this)"><span class="opt-score">1</span><span class="opt-label">有时感到悲伤</span></div>
+        <div class="opt-btn" data-val="2" onclick="pick(this)"><span class="opt-score">2</span><span class="opt-label">一直感到悲伤</span></div>
+        <div class="opt-btn" data-val="3" onclick="pick(this)"><span class="opt-score">3</span><span class="opt-label">悲伤到无法忍受</span></div>
+      </div>
+    </div>
+
+    <div class="question" data-q="11" data-dim="哭泣频率" data-dsm="补充">
+      <div class="q-meta"><span>Q11</span><span class="dsm-tag">情绪表达</span></div>
+      <div class="q-text">哭泣的频率</div>
+      <div class="options">
+        <div class="opt-btn" data-val="0" onclick="pick(this)"><span class="opt-score">0</span><span class="opt-label">没有哭泣</span></div>
+        <div class="opt-btn" data-val="1" onclick="pick(this)"><span class="opt-score">1</span><span class="opt-label">偶尔哭泣</span></div>
+        <div class="opt-btn" data-val="2" onclick="pick(this)"><span class="opt-score">2</span><span class="opt-label">经常哭泣</span></div>
+        <div class="opt-btn" data-val="3" onclick="pick(this)"><span class="opt-score">3</span><span class="opt-label">想哭但哭不出来</span></div>
+      </div>
+    </div>
+
+    <div class="question" data-q="12" data-dim="自我批判" data-dsm="补充">
+      <div class="q-meta"><span>Q12</span><span class="dsm-tag">认知扭曲</span></div>
+      <div class="q-text">对自己的批评与责备</div>
+      <div class="options">
+        <div class="opt-btn" data-val="0" onclick="pick(this)"><span class="opt-score">0</span><span class="opt-label">不比常人更责备自己</span></div>
+        <div class="opt-btn" data-val="1" onclick="pick(this)"><span class="opt-score">1</span><span class="opt-label">较多地责备自己</span></div>
+        <div class="opt-btn" data-val="2" onclick="pick(this)"><span class="opt-score">2</span><span class="opt-label">相当多地责备自己</span></div>
+        <div class="opt-btn" data-val="3" onclick="pick(this)"><span class="opt-score">3</span><span class="opt-label">几乎所有事都责备自己</span></div>
+      </div>
+    </div>
+
+    <div class="question" data-q="13" data-dim="悲观预期" data-dsm="补充">
+      <div class="q-meta"><span>Q13</span><span class="dsm-tag">认知扭曲</span></div>
+      <div class="q-text">对未来的看法</div>
+      <div class="options">
+        <div class="opt-btn" data-val="0" onclick="pick(this)"><span class="opt-score">0</span><span class="opt-label">对未来充满希望</span></div>
+        <div class="opt-btn" data-val="1" onclick="pick(this)"><span class="opt-score">1</span><span class="opt-label">偶尔感到气馁</span></div>
+        <div class="opt-btn" data-val="2" onclick="pick(this)"><span class="opt-score">2</span><span class="opt-label">觉得没什么可期待的</span></div>
+        <div class="opt-btn" data-val="3" onclick="pick(this)"><span class="opt-score">3</span><span class="opt-label">觉得未来毫无希望</span></div>
+      </div>
+    </div>
+
+    <div class="question" data-q="14" data-dim="社交退缩" data-dsm="补充">
+      <div class="q-meta"><span>Q14</span><span class="dsm-tag">行为指标</span></div>
+      <div class="q-text">是否比平时更不愿意与人交往或参与社交活动</div>
+      <div class="options">
+        <div class="opt-btn" data-val="0" onclick="pick(this)"><span class="opt-score">0</span><span class="opt-label">没有变化</span></div>
+        <div class="opt-btn" data-val="1" onclick="pick(this)"><span class="opt-score">1</span><span class="opt-label">稍有减少</span></div>
+        <div class="opt-btn" data-val="2" onclick="pick(this)"><span class="opt-score">2</span><span class="opt-label">明显减少</span></div>
+        <div class="opt-btn" data-val="3" onclick="pick(this)"><span class="opt-score">3</span><span class="opt-label">几乎完全回避</span></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="progress-wrap">
+    <div class="progress-bar"><div class="progress-fill" id="progFill"></div></div>
+    <div class="progress-text" id="progText">已完成 0 / 14 题</div>
+  </div>
+
+  <div class="btn-group">
+    <button class="btn btn-outline btn-sm" onclick="goStep(0)">返回说明</button>
+    <button class="btn btn-primary" id="calcBtn" disabled onclick="goStep(2)">提交并生成报告</button>
+  </div>
+</div>
+
+<!-- ===== STEP 2: Results ===== -->
+<div class="step" id="step2">
+  <div class="topbar">
+    <div class="topbar-badge">评估结果</div>
+    <div class="topbar-title">筛查评估结果</div>
+    <div class="topbar-sub">基于 PHQ-9 + BDI-II 双量表综合分析</div>
+  </div>
+
+  <div class="step-nav">
+    <div class="step-dot done"></div>
+    <div class="step-dot done"></div>
+    <div class="step-dot cur"></div>
+    <div class="step-dot"></div>
+  </div>
+
+  <!-- Q9 Alert -->
+  <div class="alert-danger" id="q9Alert" style="display:none">
+    <h3>🚨 紧急关注：自杀/自伤意念阳性</h3>
+    <p>您对Q9选择了非"完全没有"的选项，表明可能正在经历严重的情绪危机。<br><strong>无论总分多少，请立即联系专业心理健康服务。</strong><br>不要独自承受——寻求帮助是勇敢而明智的选择。</p>
+  </div>
+
+  <!-- PHQ-9 Score -->
+  <div class="card" id="phq9Card">
+    <div class="score-hero">
+      <div class="score-label">PHQ-9 核心量表得分</div>
+      <div class="score-number" id="phq9Num">0</div>
+      <div class="score-bar-wrap">
+        <div class="score-bar"></div>
+        <div class="score-bar-indicator" id="phq9Ind"></div>
+      </div>
+      <div class="score-legend"><span>0</span><span>5</span><span>10</span><span>15</span><span>20</span><span>27</span></div>
+      <div class="score-level" id="phq9Lv"></div>
+    </div>
+    <div class="score-advice" id="phq9Adv"></div>
+  </div>
+
+  <!-- BDI Score -->
+  <div class="card">
+    <div class="score-hero">
+      <div class="score-label">BDI-II 补充维度得分</div>
+      <div class="score-number" id="bdiNum">0</div>
+      <div class="score-level" id="bdiLv"></div>
+    </div>
+    <div class="score-advice" id="bdiAdv"></div>
+  </div>
+
+  <!-- Dimensions -->
+  <div class="card">
+    <h3 style="font-size:17px;font-weight:600;margin-bottom:16px">📊 各维度分项详情</h3>
+    <div class="dim-grid" id="dimGrid"></div>
+  </div>
+
+  <!-- DSM-5 Check -->
+  <div class="dsm-card">
+    <h3 style="font-size:17px;font-weight:600;margin-bottom:16px">🔍 DSM-5 核心症状对照</h3>
+    <p style="font-size:13px;color:var(--text-l);margin-bottom:12px">对照 DSM-5 抑郁发作诊断标准，您的核心症状满足情况：</p>
+    <div id="dsmContent"></div>
+  </div>
+
+  <div class="btn-group">
+    <button class="btn btn-primary" onclick="goStep(3)">查看完整报告</button>
+    <button class="btn btn-outline btn-sm" onclick="goStep(1)">返回修改答案</button>
+  </div>
+
+  <!-- Hotline -->
+  <div class="hotline-card">
+    <h4>📞 全国心理援助热线</h4>
+    <div class="hotline-grid">
+      <div class="hotline-item"><div class="hl-name">全国24h心理危机干预</div><div class="hl-num">400-161-9995</div></div>
+      <div class="hotline-item"><div class="hl-name">北京心理危机干预中心</div><div class="hl-num">010-82951332</div></div>
+      <div class="hotline-item"><div class="hl-name">希望24热线</div><div class="hl-num">400-161-9995</div></div>
+      <div class="hotline-item"><div class="hl-name">青少年心理咨询热线</div><div class="hl-num">12355</div></div>
+    </div>
+    <p style="font-size:13px;color:var(--primary);margin-top:12px">紧急情况请拨打 120 或前往最近医院急诊科</p>
+  </div>
+</div>
+
+<!-- ===== STEP 3: Full Report ===== -->
+<div class="step" id="step3">
+  <div class="step-nav">
+    <div class="step-dot done"></div>
+    <div class="step-dot done"></div>
+    <div class="step-dot done"></div>
+    <div class="step-dot cur"></div>
+  </div>
+
+  <!-- Report Document -->
+  <div id="reportDoc">
+    <div class="report-header">
+      <h2>抑郁症综合筛查评估报告</h2>
+      <p id="reportDate"></p>
+    </div>
+    <div class="report-body">
+
+      <div class="report-section">
+        <h4>一、基本信息</h4>
+        <div class="report-field"><span class="label">评估工具</span><span class="value">PHQ-9 + BDI-II 综合筛查量表</span></div>
+        <div class="report-field"><span class="label">评估时间</span><span class="value" id="rTime"></span></div>
+        <div class="report-field"><span class="label">评估方式</span><span class="value">自评（用户在线填写）</span></div>
+        <div class="report-field"><span class="label">时间框架</span><span class="value">过去两周</span></div>
+      </div>
+
+      <div class="report-section">
+        <h4>二、PHQ-9 核心量表得分</h4>
+        <div class="report-field"><span class="label">总分（范围 0-27）</span><span class="value" id="rPhq9Score"></span></div>
+        <div class="report-field"><span class="label">抑郁程度分级</span><span class="value" id="rPhq9Level"></span></div>
+        <div class="report-field"><span class="label">核心项目检查</span><span class="value" id="rCoreCheck"></span></div>
+        <div class="report-field"><span class="label">Q9 自杀意念项</span><span class="value" id="rQ9"></span></div>
+        <div class="report-field"><span class="label">评估建议</span><span class="value" id="rPhq9Advice"></span></div>
+      </div>
+
+      <div class="report-section">
+        <h4>三、BDI-II 补充维度得分</h4>
+        <div class="report-field"><span class="label">总分（范围 0-15）</span><span class="value" id="rBdiScore"></span></div>
+        <div class="report-field"><span class="label">程度分级</span><span class="value" id="rBdiLevel"></span></div>
+        <div class="report-field"><span class="label">评估建议</span><span class="value" id="rBdiAdvice"></span></div>
+      </div>
+
+      <div class="report-section">
+        <h4>四、各维度单项得分明细</h4>
+        <table class="ref-table" id="rDimTable">
+          <thead><tr><th>维度</th><th>DSM映射</th><th>得分</th><th>严重度</th></tr></thead>
+          <tbody id="rDimBody"></tbody>
+        </table>
+      </div>
+
+      <div class="report-section">
+        <h4>五、DSM-5 核心症状对照</h4>
+        <div id="rDsmContent"></div>
+      </div>
+
+      <div class="report-section">
+        <h4>六、评分标准对照表</h4>
+        <table class="ref-table">
+          <thead><tr><th>量表</th><th>分数区间</th><th>程度</th><th>建议</th></tr></thead>
+          <tbody>
+            <tr><td>PHQ-9</td><td>0–4</td><td>无/极轻微</td><td>注意自我保重</td></tr>
+            <tr><td>PHQ-9</td><td>5–9</td><td>轻度</td><td>建议观察，必要时复评</td></tr>
+            <tr><td>PHQ-9</td><td>10–14</td><td>中度</td><td>建议咨询心理专业人士</td></tr>
+            <tr><td>PHQ-9</td><td>15–19</td><td>中重度</td><td>强烈建议寻求专业帮助</td></tr>
+            <tr><td>PHQ-9</td><td>20–27</td><td>重度</td><td>应立即寻求专业帮助</td></tr>
+            <tr style="border-top:2px solid var(--border)"><td>BDI补充</td><td>0–1</td><td>正常</td><td>无需特别关注</td></tr>
+            <tr><td>BDI补充</td><td>2–4</td><td>轻度波动</td><td>留意情绪变化</td></tr>
+            <tr><td>BDI补充</td><td>5–7</td><td>中度困扰</td><td>建议主动寻求支持</td></tr>
+            <tr><td>BDI补充</td><td>8–15</td><td>严重困扰</td><td>需尽快专业评估</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="report-section">
+        <h4>七、综合建议</h4>
+        <div id="rOverallAdvice"></div>
+      </div>
+
+      <div class="report-sig">
+        <p>学术依据：PHQ-9 (Kroenke et al., J Gen Intern Med, 2001) · BDI-II (Beck et al., 1996) · DSM-5 (APA, 2013)</p>
+        <p style="margin-top:6px;font-weight:600;color:var(--danger)">⚠️ 本报告为初步筛查参考，不构成医学诊断。如有需要，请咨询精神科医生或注册心理治疗师。</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="btn-group" style="margin-top:24px">
+    <button class="btn btn-primary" onclick="printReport()">🖨 打印/导出报告</button>
+    <button class="btn btn-outline btn-sm" onclick="goStep(2)">返回结果概览</button>
+    <button class="btn btn-outline btn-sm" onclick="resetAll()">重新评估</button>
+  </div>
+</div>
+
+<!-- Footer -->
+<div class="footer">
+  <p>抑郁症综合筛查评估系统 V2.0 · PHQ-9 + BDI-II · DSM-5 映射</p>
+  <p>仅供初步筛查参考 · 不构成医学诊断 · 数据仅本地计算不上传</p>
+</div>
+
+</div><!-- end .app -->
+
+<script>
+/* ===== State ===== */
+const A = {};
+const TOTAL = 14;
+const DIMS = [
+  {q:1,name:'兴趣减退',dsm:'A2 核心',max:3},
+  {q:2,name:'情绪低落',dsm:'A1 核心',max:3},
+  {q:3,name:'睡眠障碍',dsm:'B2',max:3},
+  {q:4,name:'疲劳无力',dsm:'B4',max:3},
+  {q:5,name:'食欲变化',dsm:'B1',max:3},
+  {q:6,name:'自我贬低',dsm:'B5',max:3},
+  {q:7,name:'注意力减退',dsm:'B6',max:3},
+  {q:8,name:'精神运动变化',dsm:'B3',max:3},
+  {q:9,name:'自杀意念',dsm:'B7 危险',max:3},
+  {q:10,name:'悲伤体验',dsm:'补充',max:3},
+  {q:11,name:'哭泣频率',dsm:'补充',max:3},
+  {q:12,name:'自我批判',dsm:'补充',max:3},
+  {q:13,name:'对未来悲观',dsm:'补充',max:3},
+  {q:14,name:'社交退缩',dsm:'补充',max:3},
+];
+
+/* ===== Navigation ===== */
+function goStep(n) {
+  document.querySelectorAll('.step').forEach(s => s.classList.remove('active'));
+  document.getElementById('step' + n).classList.add('active');
+  document.getElementById('step' + n).scrollIntoView({behavior:'smooth',block:'start'});
+  if (n === 2) calcResults();
+  if (n === 3) buildReport();
+}
+
+/* ===== Consent ===== */
+function onConsentChange() {
+  const cb = document.getElementById('consentCheck');
+  document.getElementById('startBtn').disabled = !cb.checked;
+}
+
+/* ===== Pick Option ===== */
+function pick(btn) {
+  const qEl = btn.closest('.question');
+  const q = qEl.dataset.q;
+  const v = parseInt(btn.dataset.val);
+  qEl.querySelectorAll('.opt-btn').forEach(b => b.classList.remove('sel'));
+  btn.classList.add('sel');
+  A[q] = v;
+  updateProgress();
+}
+
+function updateProgress() {
+  const done = Object.keys(A).length;
+  const pct = Math.round((done / TOTAL) * 100);
+  document.getElementById('progFill').style.width = pct + '%';
+  document.getElementById('progText').textContent = `已完成 ${done} / ${TOTAL} 题`;
+  document.getElementById('calcBtn').disabled = done < TOTAL;
+}
+
+/* ===== Calculate ===== */
+function calcResults() {
+  let phq9 = 0;
+  for (let i = 1; i <= 9; i++) phq9 += A[i] || 0;
+  let bdi = 0;
+  for (let i = 10; i <= 14; i++) bdi += A[i] || 0;
+
+  /* Q9 alert */
+  document.getElementById('q9Alert').style.display = (A[9] > 0) ? 'block' : 'none';
+
+  /* PHQ-9 */
+  const phq9Info = getPhq9Info(phq9);
+  document.getElementById('phq9Num').textContent = phq9;
+  document.getElementById('phq9Num').style.color = phq9Info.color;
+  document.getElementById('phq9Lv').textContent = phq9Info.label;
+  document.getElementById('phq9Lv').className = 'score-level ' + phq9Info.cls;
+  document.getElementById('phq9Adv').textContent = phq9Info.advice;
+  document.getElementById('phq9Ind').style.left = Math.min((phq9/27)*100, 100) + '%';
+
+  /* BDI */
+  const bdiInfo = getBdiInfo(bdi);
+  document.getElementById('bdiNum').textContent = bdi;
+  document.getElementById('bdiNum').style.color = bdiInfo.color;
+  document.getElementById('bdiLv').textContent = bdiInfo.label;
+  document.getElementById('bdiLv').className = 'score-level ' + bdiInfo.cls;
+  document.getElementById('bdiAdv').textContent = bdiInfo.advice;
+
+  /* Dimensions */
+  let dHTML = '';
+  DIMS.forEach(d => {
+    const v = A[d.q] || 0;
+    const stInfo = getDimStatus(v, d.q);
+    const flag = d.q === 9 && v > 0 ? ' 🚨' : '';
+    dHTML += `<div class="dim-item"><div class="dim-dsm">${d.dsm}${flag}</div><div class="dim-name">${d.name}</div><div class="dim-row"><div class="dim-val" style="color:${stInfo.color}">${v}/${d.max}</div><span class="dim-status ${stInfo.cls}">${stInfo.label}</span></div></div>`;
+  });
+  document.getElementById('dimGrid').innerHTML = dHTML;
+
+  /* DSM-5 check */
+  buildDsmCheck();
+}
+
+function getPhq9Info(s) {
+  if (s <= 4) return {label:'无抑郁/极轻微',cls:'lv-none',color:'#2e7d32',advice:'得分在正常范围内。保持健康生活方式，关注情绪变化。建议每1-2个月自评一次。'};
+  if (s <= 9) return {label:'可能有轻度抑郁',cls:'lv-mild',color:'#e65100',advice:'可能正经历轻度抑郁症状。建议增加运动和社交，调整作息。若症状持续超2周或加重，请咨询心理专业人士。'};
+  if (s <= 14) return {label:'可能有中度抑郁',cls:'lv-mod',color:'#bf360c',advice:'中度抑郁症状可能影响日常生活。建议尽快预约心理咨询师或精神科医生。不要独自承受。'};
+  if (s <= 19) return {label:'可能有中重度抑郁',cls:'lv-modsev',color:'#c62828',advice:'中重度抑郁显著影响功能。强烈建议尽快寻求精神科医生诊断。药物+心理联合干预可能最有效。请告知信任的人您的状况。'};
+  return {label:'可能有重度抑郁',cls:'lv-sev',color:'#b71c1c',advice:'重度抑郁严重损害生活功能。请立即联系精神科医生或前往专业医疗机构。如有自伤意念，请拨打400-161-9995。'};
+}
+
+function getBdiInfo(s) {
+  if (s <= 1) return {label:'正常范围',cls:'lv-none',color:'#2e7d32',advice:'深层认知-情绪指标正常，未发现显著自我批判、悲观预期或社交退缩。'};
+  if (s <= 4) return {label:'轻度波动',cls:'lv-mild',color:'#e65100',advice:'存在轻微负面认知倾向，建议留意自我批判频率，尝试更平衡的视角。'};
+  if (s <= 7) return {label:'中度困扰',cls:'lv-mod',color:'#6b21a8',advice:'深层认知指标中度困扰，可能存在明显自我贬低或社交退缩。建议专业指导下认知行为调整。'};
+  return {label:'严重困扰',cls:'lv-sev',color:'#c62828',advice:'深层认知严重偏高，强烈自我批判、极度悲观或完全社交退缩。需专业心理干预（如CBT）针对性处理。'};
+}
+
+function getDimStatus(v, q) {
+  if (v === 0) return {label:'正常',cls:'st-ok',color:'#2e7d32'};
+  if (v === 1) return {label:'轻微',cls:'st-warn',color:'#e65100'};
+  if (v === 2) return {label:'明显',cls:'st-alert',color:'#6b21a8'};
+  return {label:'严重',cls:'st-danger',color:'#c62828'};
+}
+
+/* ===== DSM-5 Check ===== */
+function buildDsmCheck() {
+  const A1 = A[2] >= 2;
+  const A2 = A[1] >= 2;
+  const B1 = A[5] >= 2; const B2 = A[3] >= 2; const B3 = A[8] >= 2; const B4 = A[4] >= 2;
+  const B5 = A[6] >= 2; const B6 = A[7] >= 2; const B7 = A[9] >= 2;
+  const hasCore = A1 || A2;
+  const allSymptoms = [A1, A2, B1, B2, B3, B4, B5, B6, B7];
+  const count = allSymptoms.filter(Boolean).length;
+  const meetsDSM = hasCore && count >= 5;
+
+  let html = '';
+  html += `<div class="dsm-item" style="background:${hasCore?'var(--primary-bg)':'var(--success-bg)'}"><strong>核心症状A</strong>（情绪低落或兴趣丧失至少一项）：${hasCore?'<span style="color:var(--danger);font-weight:700">✓ 满足</span>':'<span style="color:var(--success)">— 未满足</span>'}<div class="dsm-item-detail">A1 情绪低落(Q2≥2): ${A1?'✓':'—'} ｜ A2 兴趣减退(Q1≥2): ${A2?'✓':'—'}</div></div>`;
+  html += `<div class="dsm-item" style="background:var(--primary-bg)"><strong>症状总数</strong>（核心+附加需≥5项）：满足 <span style="font-weight:700;color:${count>=5?'var(--danger)':'var(--success)'}">${count}</span>/9<div class="dsm-item-detail">B1食欲: ${B1?'✓':'—'} ｜ B2睡眠: ${B2?'✓':'—'} ｜ B3精神运动: ${B3?'✓':'—'} ｜ B4疲劳: ${B4?'✓':'—'} ｜ B5自责: ${B5?'✓':'—'} ｜ B6注意力: ${B6?'✓':'—'} ｜ B7自杀意念: ${B7?'✓🚨':'—'}</div></div>`;
+  html += `<div class="dsm-item" style="background:${meetsDSM?'var(--danger-bg)':'var(--success-bg)'};font-weight:600;color:${meetsDSM?'var(--danger)':'var(--success)'}">${meetsDSM?'⚠️ 症状组合接近 DSM-5 抑郁发作诊断阈值，请务必寻求专业诊断确认':'✓ 症状组合暂未达到 DSM-5 抑郁发作诊断阈值数量要求'}</div>`;
+  html += `<div style="font-size:12px;color:var(--text-l);margin-top:8px;line-height:1.6">注：此处"满足"标准为简化对照（单项≥2分即计），DSM-5实际诊断要求"几乎每天"且需专业人员综合判断。</div>`;
+
+  document.getElementById('dsmContent').innerHTML = html;
+}
+
+/* ===== Build Full Report ===== */
+function buildReport() {
+  let phq9 = 0;
+  for (let i = 1; i <= 9; i++) phq9 += A[i] || 0;
+  let bdi = 0;
+  for (let i = 10; i <= 14; i++) bdi += A[i] || 0;
+
+  const now = new Date();
+  const dateStr = `${now.getFullYear()}年${now.getMonth()+1}月${now.getDate()}日 ${now.getHours()}:${String(now.getMinutes()).padStart(2,'0')}`;
+  document.getElementById('reportDate').textContent = '评估日期：' + dateStr;
+  document.getElementById('rTime').textContent = dateStr;
+
+  const phq9Info = getPhq9Info(phq9);
+  const bdiInfo = getBdiInfo(bdi);
+
+  document.getElementById('rPhq9Score').textContent = phq9 + ' / 27';
+  document.getElementById('rPhq9Level').textContent = phq9Info.label;
+
+  /* Core items */
+  const coreItems = [];
+  if (A[1] >= 2) coreItems.push('兴趣减退');
+  if (A[2] >= 2) coreItems.push('情绪低落');
+  if (A[4] >= 2) coreItems.push('疲劳无力');
+  if (A[9] >= 2) coreItems.push('自杀意念');
+  document.getElementById('rCoreCheck').textContent = coreItems.length > 0 ? coreItems.join('、') + '（需重点关注）' : '无核心项目异常';
+
+  document.getElementById('rQ9').textContent = A[9] > 0 ? `⚠ 阳性 (${A[9]}分) — 需立即关注` : '阴性 (0分)';
+  document.getElementById('rQ9').style.color = A[9] > 0 ? 'var(--danger)' : 'var(--success)';
+  document.getElementById('rPhq9Advice').textContent = phq9Info.advice;
+
+  document.getElementById('rBdiScore').textContent = bdi + ' / 15';
+  document.getElementById('rBdiLevel').textContent = bdiInfo.label;
+  document.getElementById('rBdiAdvice').textContent = bdiInfo.advice;
+
+  /* Dimension table */
+  let tbody = '';
+  DIMS.forEach(d => {
+    const v = A[d.q] || 0;
+    const st = getDimStatus(v, d.q);
+    tbody += `<tr><td>${d.name}</td><td>${d.dsm}</td><td style="font-weight:700;color:${st.color}">${v}/${d.max}</td><td><span class="dim-status ${st.cls}">${st.label}</span></td></tr>`;
+  });
+  document.getElementById('rDimBody').innerHTML = tbody;
+
+  /* DSM check in report */
+  const A1 = A[2] >= 2; const A2v = A[1] >= 2;
+  const B1 = A[5]>=2; const B2 = A[3]>=2; const B3 = A[8]>=2; const B4 = A[4]>=2;
+  const B5 = A[6]>=2; const B6 = A[7]>=2; const B7 = A[9]>=2;
+  const hasCore = A1 || A2v;
+  const cnt = [A1,A2v,B1,B2,B3,B4,B5,B6,B7].filter(Boolean).length;
+  const meets = hasCore && cnt >= 5;
+
+  let dsmHTML = `<div class="dsm-item" style="background:${hasCore?'var(--primary-bg)':'var(--success-bg)'}"><strong>核心症状A</strong>：${hasCore?'✓ 满足':'— 未满足'}<div class="dsm-item-detail">A1 情绪低落: ${A1?'✓':'—'} ｜ A2 兴趣减退: ${A2v?'✓':'—'}</div></div>`;
+  dsmHTML += `<div class="dsm-item" style="background:var(--primary-bg)"><strong>症状总数</strong>：满足 ${cnt}/9<div class="dsm-item-detail">食欲: ${B1?'✓':'—'} ｜ 睡眠: ${B2?'✓':'—'} ｜ 精神运动: ${B3?'✓':'—'} ｜ 疲劳: ${B4?'✓':'—'} ｜ 自责: ${B5?'✓':'—'} ｜ 注意力: ${B6?'✓':'—'} ｜ 自杀意念: ${B7?'✓🚨':'—'}</div></div>`;
+  dsmHTML += `<div class="dsm-item" style="background:${meets?'var(--danger-bg)':'var(--success-bg)'};font-weight:600;color:${meets?'var(--danger)':'var(--success)'}">${meets?'⚠️ 接近 DSM-5 抑郁发作诊断阈值，请寻求专业诊断':'✓ 未达 DSM-5 抑郁发作诊断阈值'}</div>`;
+  document.getElementById('rDsmContent').innerHTML = dsmHTML;
+
+  /* Overall advice */
+  let overallAdvice = '';
+  if (phq9 <= 4 && bdi <= 1) {
+    overallAdvice = '<ul style="padding-left:20px;line-height:2"><li>目前情绪状态正常，继续保持健康生活方式</li><li>规律作息、适度运动、保持社交联系</li><li>建议每1-2个月复评一次，保持情绪觉察</li></ul>';
+  } else if (phq9 <= 9 && bdi <= 4) {
+    overallAdvice = '<ul style="padding-left:20px;line-height:2"><li>存在轻度抑郁波动，注意自我关怀</li><li>增加有氧运动（每周3-5次，每次30分钟）</li><li>保持规律作息和社交活动</li><li>若症状持续超过2周或加重，建议咨询心理专业人士</li><li>每2周可复评一次，观察趋势</li></ul>';
+  } else if (phq9 <= 14 || bdi <= 7) {
+    overallAdvice = '<ul style="padding-left:20px;line-height:2"><li>中度抑郁症状可能影响日常生活</li><li>建议尽快预约心理咨询师或精神科医生进行专业评估</li><li>不要独自承受，告知信任的家人或朋友</li><li>避免酒精和药物自我调节情绪</li><li>学习压力管理技巧（正念冥想、呼吸练习）</li></ul>';
+  } else {
+    overallAdvice = '<ul style="padding-left:20px;line-height:2"><li>抑郁症状严重，强烈建议尽快寻求专业帮助</li><li>联系精神科医生获取诊断和治疗方案</li><li>药物+心理联合干预可能最有效</li><li>请告知家人/朋友您的状况，建立支持网络</li><li>如有自伤意念，立即拨打 400-161-9995 或前往医院</li></ul>';
+  }
+  document.getElementById('rOverallAdvice').innerHTML = overallAdvice;
+}
+
+/* ===== Print ===== */
+function printReport() {
+  /* Hide non-report elements */
+  document.querySelectorAll('.step').forEach(s => {
+    if (s.id === 'step3') {
+      s.classList.add('active');
+      /* Only show report, hide buttons */
+    } else {
+      s.classList.remove('active');
+    }
+  });
+  window.print();
+}
+
+/* ===== Reset ===== */
+function resetAll() {
+  Object.keys(A).forEach(k => delete A[k]);
+  document.querySelectorAll('.opt-btn.sel').forEach(b => b.classList.remove('sel'));
+  document.getElementById('progFill').style.width = '0%';
+  document.getElementById('progText').textContent = '已完成 0 / 14 题';
+  document.getElementById('calcBtn').disabled = true;
+  document.getElementById('consentCheck').checked = false;
+  document.getElementById('startBtn').disabled = true;
+  goStep(0);
+}
+</script>
+
+</body>
+</html>
